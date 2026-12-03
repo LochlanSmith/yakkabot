@@ -36,7 +36,7 @@ test('all progress edits are awaited and the final edit is the last message edit
   assert.match(source, /await interaction\.editReply\(\{\s*embeds: \[progressEmbed/);
   assert.match(source, /await wait\(650\)/);
   assert.match(source, /await wait\(850\)/);
-  const finalEdit = source.lastIndexOf('return interaction.editReply({ embeds: [embed], components });');
+  const finalEdit = source.lastIndexOf('return interaction.editReply({ embeds: [embed], components, files: speciesImage ? [speciesImage] : [] });');
   assert.notEqual(finalEdit, -1);
   assert.equal(source.indexOf('interaction.editReply(', finalEdit + 'return '.length + 'interaction.editReply('.length), -1);
 });
