@@ -10,6 +10,7 @@ const { byId: fishById } = require('../../data/fish');
 const { formatWeight } = require('../utils/formatWeight');
 const { formatCatchLength: formatLength } = require('../utils/formatCatchLength');
 const { buildBreakNarrative } = require('../utils/fishingBreakNarrative');
+const { attachFishImage, keepAttachedFishImage } = require('../utils/fishImage');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const money = (value) => `$${Number(value || 0).toLocaleString('en-AU')}`;
@@ -318,6 +319,8 @@ module.exports = {
     }
 
     let embed;
+    // Landed single fish show the species photo; Sabiki schools mix species.
+    let speciesImage = null;
     switch (result.type) {
       case 'no_bite':
         embed = new EmbedBuilder()
@@ -418,6 +421,7 @@ module.exports = {
               { name: 'Fishing XP', value: `+${result.xp} XP`, inline: true },
             )
             .setFooter({ text: getPresentationFooter(result, 'Released fish still count towards your PBs, but do not enter your sale inventory.') });
+          speciesImage = attachFishImage(embed, result.species);
         }
         break;
       }
@@ -454,6 +458,7 @@ module.exports = {
               { name: 'Status', value: 'Stored in your catch inventory', inline: true },
             )
             .setFooter({ text: getPresentationFooter(result, 'Keep the fish in your catch inventory, or transfer eligible live-bait species to your bucket using the buttons.') });
+          speciesImage = attachFishImage(embed, result.species);
         }
         break;
       }
@@ -484,7 +489,7 @@ module.exports = {
               .setStyle(ButtonStyle.Success),
           )]
         : [];
-    return interaction.editReply({ embeds: [embed], components });
+    return interaction.editReply({ embeds: [embed], components, files: speciesImage ? [speciesImage] : [] });
   },
 
   resolveLiveBaitPresentation,
@@ -532,6 +537,7 @@ module.exports = {
       const embed = interaction.message.embeds[0]
         ? EmbedBuilder.from(interaction.message.embeds[0])
         : new EmbedBuilder().setTitle('Catch kept');
+      keepAttachedFishImage(embed, interaction.message);
       embed.addFields({ name: 'Your choice', value: 'Kept in your catch inventory. It can be sold later with `/sell`.' });
       return interaction.update({ embeds: [embed], components: [] });
     }
@@ -541,6 +547,7 @@ module.exports = {
     const embed = interaction.message.embeds[0]
       ? EmbedBuilder.from(interaction.message.embeds[0])
       : new EmbedBuilder().setTitle('Live bait transferred');
+    keepAttachedFishImage(embed, interaction.message);
     embed.addFields({
       name: 'Transferred to live-bait bucket',
       value: `**${transferred.fishName}** · ${transferred.lengthCm.toFixed(0)} cm · ${transferred.weightKg.toFixed(2)} kg
